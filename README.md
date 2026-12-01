@@ -136,6 +136,11 @@ Finally, it rejects any Power BI or reference DAX measure that adds up the month
 **Pipeline Value** snapshot across months (see *Pipeline Value is a snapshot* below), and
 checks that the Excel dashboard's four **Previous Year** captions show the same month one year
 earlier from the Monthly Data sheet (see *Excel previous-year comparisons* below).
+In the Tableau workbook it requires the prior-year `LOOKUP(..., -12)` fields to declare their
+table-calculation addressing (Table down along Month; Tableau's default, Table across, returned
+blank on the Month-by-row KPI sheet) and ships a `Month Key Filter` table-calculation field
+(`LOOKUP(MIN([Month Key]),0)`): filtering on Month Key itself would remove the prior-year rows
+before the lookup runs.
 Pull requests run the validator and its regression tests on Python 3.11, 3.12 and 3.13,
 and CodeQL (security-extended queries) scans the Python code and the workflow files.
 
