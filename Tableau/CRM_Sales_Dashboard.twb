@@ -17,8 +17,9 @@
    <column datatype='real' name='[Pipeline Value]' role='measure' type='quantitative'/>
    <column caption='Win Rate Calc' datatype='real' name='[Calculation_WinRate]' role='measure' type='quantitative'><calculation class='tableau' formula='SUM([Won Deals]) / SUM([Opportunities])'/></column>
    <column caption='Target Attainment Calc' datatype='real' name='[Calculation_Attainment]' role='measure' type='quantitative'><calculation class='tableau' formula='SUM([Won Revenue]) / SUM([Revenue Target])'/></column>
-   <column caption='New Leads PY' datatype='integer' name='[Calculation_LeadsPY]' role='measure' type='quantitative'><calculation class='tableau' formula='LOOKUP(SUM([New Leads]),-12)'/></column>
-   <column caption='Won Revenue PY' datatype='real' name='[Calculation_RevenuePY]' role='measure' type='quantitative'><calculation class='tableau' formula='LOOKUP(SUM([Won Revenue]),-12)'/></column>
+   <column caption='New Leads PY' datatype='integer' name='[Calculation_LeadsPY]' role='measure' type='quantitative'><calculation class='tableau' formula='LOOKUP(SUM([New Leads]),-12)'><table-calc ordering-type='Rows'/></calculation></column>
+   <column caption='Won Revenue PY' datatype='real' name='[Calculation_RevenuePY]' role='measure' type='quantitative'><calculation class='tableau' formula='LOOKUP(SUM([Won Revenue]),-12)'><table-calc ordering-type='Rows'/></calculation></column>
+   <column caption='Month Key Filter' datatype='string' name='[Calculation_MonthKeyFilter]' role='dimension' type='nominal'><calculation class='tableau' formula='LOOKUP(MIN([Month Key]),0)'><table-calc ordering-type='Rows'/></calculation></column>
   </datasource>
  </datasources>
  <worksheets>

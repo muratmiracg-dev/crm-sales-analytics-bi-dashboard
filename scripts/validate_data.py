@@ -471,6 +471,46 @@ def _snapshot_measure_errors(root: Path) -> list[str]:
     return errors
 
 
+TABLEAU_WORKBOOK = Path("Tableau/CRM_Sales_Dashboard.twb")
+TABLEAU_MONTH_FILTER = "LOOKUP(MIN([Month Key]),0)"
+
+
+def _tableau_table_calc_errors(root: Path) -> list[str]:
+    """Prior-year LOOKUP fields need explicit addressing and a filter that keeps history.
+
+    Without ``<table-calc>`` Tableau addresses table calculations Table (across); the KPI
+    sheet has Month on rows, so ``LOOKUP(SUM(...), -12)`` looked across measure columns and
+    returned blank. A Month Key dimension filter likewise removes the prior-year rows before
+    the lookup, so the workbook ships a ``LOOKUP(MIN([Month Key]),0)`` filter field instead.
+    """
+    path = root / TABLEAU_WORKBOOK
+    if not path.is_file():
+        return [f"{TABLEAU_WORKBOOK.as_posix()}: Tableau workbook is missing"]
+    try:
+        tree = ElementTree.parse(path)
+    except ElementTree.ParseError as exc:
+        return [f"{TABLEAU_WORKBOOK.as_posix()}: cannot parse workbook ({exc})"]
+    errors: list[str] = []
+    formulas: list[str] = []
+    for column in tree.iter("column"):
+        calculation = column.find("calculation")
+        if calculation is None:
+            continue
+        formula = calculation.get("formula", "")
+        formulas.append(formula.replace(" ", ""))
+        if "LOOKUP(" in formula.upper() and calculation.find("table-calc") is None:
+            errors.append(
+                f"Tableau field {column.get('caption') or column.get('name')!r}: "
+                "table calculation has no explicit <table-calc> addressing"
+            )
+    if TABLEAU_MONTH_FILTER.replace(" ", "") not in formulas:
+        errors.append(
+            "Tableau workbook: missing table-calculation month filter "
+            f"{TABLEAU_MONTH_FILTER!r} (a Month Key filter blanks the PY fields)"
+        )
+    return errors
+
+
 def validate_repository(root: Path = ROOT) -> list[str]:
     errors: list[str] = []
     datasets: dict[str, list[dict[str, str]]] = {}
@@ -619,6 +659,7 @@ def validate_repository(root: Path = ROOT) -> list[str]:
     }
     errors.extend(_bi_copy_errors(root, canonical_text))
     errors.extend(_snapshot_measure_errors(root))
+    errors.extend(_tableau_table_calc_errors(root))
     errors.extend(_weighted_average_errors(root))
     errors.extend(_excel_prior_year_errors(root, datasets.get("crm_monthly.csv", [])))
     return errors

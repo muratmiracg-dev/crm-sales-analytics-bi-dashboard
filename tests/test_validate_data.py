@@ -111,6 +111,37 @@ class DataContractTests(unittest.TestCase):
             )
 
 
+    def test_tableau_prior_year_lookups_need_addressing_and_history_filter(self) -> None:
+        # Without <table-calc> the PY LOOKUPs computed Table (across) on a sheet with Month
+        # on rows, and a Month Key filter removed the prior-year rows: both return blank.
+        workbook = Path("Tableau/CRM_Sales_Dashboard.twb")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self._copy_datasets(root)
+            path = root / workbook
+            original = path.read_text(encoding="utf-8")
+            self.assertEqual(validate_repository(root), [])
+
+            path.write_text(
+                original.replace("<table-calc ordering-type='Rows'/>", "", 1), encoding="utf-8"
+            )
+            self.assertIn(
+                "Tableau field 'New Leads PY': table calculation has no explicit "
+                "<table-calc> addressing",
+                validate_repository(root),
+            )
+
+            path.write_text(
+                original.replace("LOOKUP(MIN([Month Key]),0)", "MIN([Month Key])"),
+                encoding="utf-8",
+            )
+            self.assertTrue(
+                any("table-calculation month filter" in e for e in validate_repository(root))
+            )
+
+            path.write_text(original.replace("</workbook>", ""), encoding="utf-8")
+            self.assertTrue(any("cannot parse workbook" in e for e in validate_repository(root)))
+
     def test_bi_artifact_copies_match_canonical_data(self) -> None:
         errors = [
             error for error in validate_repository(ROOT) if "Power BI" in error or "Excel" in error
